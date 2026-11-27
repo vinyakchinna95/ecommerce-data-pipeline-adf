@@ -1,5 +1,5 @@
 trigger:
-- main
+- adf_publish
 
 pool:
   vmImage: ubuntu-latest
