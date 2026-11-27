@@ -1,0 +1,62 @@
+{
+	"name": "AzureSqlTable3",
+	"properties": {
+		"linkedServiceName": {
+			"referenceName": "AzureSqlDatabase1",
+			"type": "LinkedServiceReference"
+		},
+		"parameters": {
+			"SourceSchema": {
+				"type": "string"
+			},
+			"SourceTable": {
+				"type": "string"
+			},
+			"WatermarkColumn": {
+				"type": "string"
+			}
+		},
+		"annotations": [],
+		"type": "AzureSqlTable",
+		"schema": [
+			{
+				"name": "TABLE_NAME",
+				"type": "nvarchar"
+			},
+			{
+				"name": "LAST_WATERMARK",
+				"type": "datetime2",
+				"scale": 0
+			},
+			{
+				"name": "CURRENT_WATERMARK",
+				"type": "datetime2",
+				"scale": 0
+			},
+			{
+				"name": "LAST_RUN_STATUS",
+				"type": "nvarchar"
+			},
+			{
+				"name": "LAST_RUN_DATE",
+				"type": "datetime2",
+				"scale": 0
+			},
+			{
+				"name": "ROWS_READ",
+				"type": "bigint",
+				"precision": 19
+			},
+			{
+				"name": "ROWS_WRITTEN",
+				"type": "bigint",
+				"precision": 19
+			}
+		],
+		"typeProperties": {
+			"schema": "dbo",
+			"table": "ETL_WATERMARK_CONTROL"
+		}
+	},
+	"type": "Microsoft.DataFactory/factories/datasets"
+}

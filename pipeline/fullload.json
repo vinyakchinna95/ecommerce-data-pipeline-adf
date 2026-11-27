@@ -1,0 +1,471 @@
+{
+	"name": "fullload",
+	"properties": {
+		"activities": [
+			{
+				"name": "start time",
+				"type": "SetVariable",
+				"dependsOn": [],
+				"policy": {
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"variableName": "starttime",
+					"value": {
+						"value": "@utcNow()",
+						"type": "Expression"
+					}
+				}
+			},
+			{
+				"name": "Copy_FULL_Source_To_ADLS",
+				"type": "Copy",
+				"dependsOn": [
+					{
+						"activity": "start time",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"policy": {
+					"timeout": "0.12:00:00",
+					"retry": 0,
+					"retryIntervalInSeconds": 30,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"source": {
+						"type": "AzureSqlSource",
+						"queryTimeout": "02:00:00",
+						"partitionOption": "None"
+					},
+					"sink": {
+						"type": "ParquetSink",
+						"storeSettings": {
+							"type": "AzureBlobFSWriteSettings"
+						},
+						"formatSettings": {
+							"type": "ParquetWriteSettings"
+						}
+					},
+					"enableStaging": false,
+					"translator": {
+						"type": "TabularTranslator",
+						"typeConversion": true,
+						"typeConversionSettings": {
+							"allowDataTruncation": true,
+							"treatBooleanAsNumber": false
+						}
+					}
+				},
+				"inputs": [
+					{
+						"referenceName": "AzureSqlTable2",
+						"type": "DatasetReference",
+						"parameters": {
+							"TableName": "@pipeline().parameters.SourceTable"
+						}
+					}
+				],
+				"outputs": [
+					{
+						"referenceName": "Parquet1",
+						"type": "DatasetReference",
+						"parameters": {
+							"FolderPath": "@concat(pipeline().parameters.SourceTable, '/in')",
+							"FileName": "@concat(     pipeline().parameters.SourceTable,     '_',     formatDateTime(pipeline().TriggerTime,'yyyyMMdd_HHmmss'),     '.parquet' )"
+						}
+					}
+				]
+			},
+			{
+				"name": "Adls_to_targetDb_copy1",
+				"type": "Copy",
+				"dependsOn": [
+					{
+						"activity": "Copy_FULL_Source_To_ADLS",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"policy": {
+					"timeout": "0.12:00:00",
+					"retry": 0,
+					"retryIntervalInSeconds": 30,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"source": {
+						"type": "ParquetSource",
+						"storeSettings": {
+							"type": "AzureBlobFSReadSettings",
+							"recursive": true,
+							"wildcardFolderPath": {
+								"value": "@concat(pipeline().parameters.SourceTable, '/in/')",
+								"type": "Expression"
+							},
+							"wildcardFileName": {
+								"value": "@concat(pipeline().parameters.SourceTable, '_*.parquet')",
+								"type": "Expression"
+							},
+							"enablePartitionDiscovery": false
+						},
+						"formatSettings": {
+							"type": "ParquetReadSettings"
+						}
+					},
+					"sink": {
+						"type": "AzureSqlSink",
+						"writeBehavior": "insert",
+						"sqlWriterUseTableLock": false
+					},
+					"enableStaging": false,
+					"translator": {
+						"type": "TabularTranslator",
+						"typeConversion": true,
+						"typeConversionSettings": {
+							"allowDataTruncation": true,
+							"treatBooleanAsNumber": false
+						}
+					}
+				},
+				"inputs": [
+					{
+						"referenceName": "Parquet1",
+						"type": "DatasetReference",
+						"parameters": {
+							"FolderPath": "@concat(pipeline().parameters.SourceTable, '/in')",
+							"FileName": "@concat(     pipeline().parameters.SourceTable,     '_',     formatDateTime(pipeline().TriggerTime,'yyyyMMdd_HHmmss'),     '.parquet' )"
+						}
+					}
+				],
+				"outputs": [
+					{
+						"referenceName": "targetdatabase",
+						"type": "DatasetReference",
+						"parameters": {
+							"TargetSchema": "@pipeline().parameters.TargetSchema",
+							"TargetTable": "@pipeline().parameters.TargetTable"
+						}
+					}
+				]
+			},
+			{
+				"name": "new_Parquet_file",
+				"type": "Copy",
+				"dependsOn": [
+					{
+						"activity": "Adls_to_targetDb_copy1",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"policy": {
+					"timeout": "0.12:00:00",
+					"retry": 0,
+					"retryIntervalInSeconds": 30,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"source": {
+						"type": "ParquetSource",
+						"storeSettings": {
+							"type": "AzureBlobFSReadSettings",
+							"recursive": true,
+							"wildcardFolderPath": {
+								"value": "@concat(pipeline().parameters.SourceTable, '/in/')",
+								"type": "Expression"
+							},
+							"wildcardFileName": {
+								"value": "@concat(pipeline().parameters.SourceTable, '_*.parquet')",
+								"type": "Expression"
+							},
+							"enablePartitionDiscovery": false
+						},
+						"formatSettings": {
+							"type": "ParquetReadSettings"
+						}
+					},
+					"sink": {
+						"type": "ParquetSink",
+						"storeSettings": {
+							"type": "AzureBlobFSWriteSettings"
+						},
+						"formatSettings": {
+							"type": "ParquetWriteSettings"
+						}
+					},
+					"enableStaging": false,
+					"translator": {
+						"type": "TabularTranslator",
+						"typeConversion": true,
+						"typeConversionSettings": {
+							"allowDataTruncation": true,
+							"treatBooleanAsNumber": false
+						}
+					}
+				},
+				"inputs": [
+					{
+						"referenceName": "Parquet1",
+						"type": "DatasetReference",
+						"parameters": {
+							"FolderPath": "@concat(pipeline().parameters.SourceTable, '/in')",
+							"FileName": "@concat(     pipeline().parameters.SourceTable,     '_',     formatDateTime(pipeline().TriggerTime,'yyyyMMdd_HHmmss'),     '.parquet' )"
+						}
+					}
+				],
+				"outputs": [
+					{
+						"referenceName": "Parquet1",
+						"type": "DatasetReference",
+						"parameters": {
+							"FolderPath": "@concat(pipeline().parameters.SourceTable, '/archive')",
+							"FileName": "@concat(     pipeline().parameters.SourceTable,     '_',     formatDateTime(pipeline().TriggerTime,'yyyyMMdd_HHmmss'),     '.parquet' )"
+						}
+					}
+				]
+			},
+			{
+				"name": "Delete1",
+				"type": "Delete",
+				"dependsOn": [
+					{
+						"activity": "new_Parquet_file",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"policy": {
+					"timeout": "0.12:00:00",
+					"retry": 0,
+					"retryIntervalInSeconds": 30,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"dataset": {
+						"referenceName": "Parquet1",
+						"type": "DatasetReference",
+						"parameters": {
+							"FolderPath": "@concat(pipeline().parameters.SourceTable, '/in')",
+							"FileName": "@concat(     pipeline().parameters.SourceTable,     '_',     formatDateTime(pipeline().TriggerTime,'yyyyMMdd_HHmmss'),     '.parquet' )"
+						}
+					},
+					"enableLogging": false,
+					"storeSettings": {
+						"type": "AzureBlobFSReadSettings",
+						"recursive": true,
+						"enablePartitionDiscovery": false
+					}
+				}
+			},
+			{
+				"name": "end time",
+				"type": "SetVariable",
+				"dependsOn": [
+					{
+						"activity": "Delete1",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"policy": {
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"variableName": "endtime",
+					"value": {
+						"value": "@utcNow()",
+						"type": "Expression"
+					}
+				}
+			},
+			{
+				"name": "Script1",
+				"type": "Script",
+				"dependsOn": [
+					{
+						"activity": "end time",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"policy": {
+					"timeout": "0.12:00:00",
+					"retry": 0,
+					"retryIntervalInSeconds": 30,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"linkedServiceName": {
+					"referenceName": "PipelineLoginfo_targetdatabase",
+					"type": "LinkedServiceReference"
+				},
+				"typeProperties": {
+					"scripts": [
+						{
+							"type": "Query",
+							"text": {
+								"value": "INSERT INTO etl.ETL_PROCESS_LOG\n(\n    PIPELINE_NAME,\n    PIPELINE_RUN_ID,\n    TABLE_NAME,\n    START_TIME,\n    END_TIME,\n    ROWS_READ,\n    ROWS_WRITTEN,\n    STATUS,\n    ERROR_MESSAGE\n)\nVALUES\n(\n    '@{pipeline().Pipeline}',\n    '@{pipeline().RunId}',\n    '@{pipeline().parameters.SourceTable}',\n    '@{variables('starttime')}',\n    '@{variables('endtime')}',\n    @{activity('Copy_FULL_Source_To_ADLS').output.rowsRead},\n    @{activity('Copy_FULL_Source_To_ADLS').output.rowsCopied},\n    'SUCCESS',\n    NULL\n);",
+								"type": "Expression"
+							}
+						}
+					],
+					"scriptBlockExecutionTimeout": "02:00:00"
+				}
+			},
+			{
+				"name": "logginginfo_failure",
+				"type": "Script",
+				"dependsOn": [
+					{
+						"activity": "Copy_FULL_Source_To_ADLS",
+						"dependencyConditions": [
+							"Failed"
+						]
+					}
+				],
+				"policy": {
+					"timeout": "0.12:00:00",
+					"retry": 0,
+					"retryIntervalInSeconds": 30,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"linkedServiceName": {
+					"referenceName": "PipelineLoginfo_targetdatabase",
+					"type": "LinkedServiceReference"
+				},
+				"typeProperties": {
+					"scripts": [
+						{
+							"type": "Query",
+							"text": {
+								"value": "INSERT INTO etl.ETL_PROCESS_LOG\n(\n    PIPELINE_NAME,\n    PIPELINE_RUN_ID,\n    TABLE_NAME,\n    START_TIME,\n    END_TIME,\n    ROWS_READ,\n    ROWS_WRITTEN,\n    STATUS,\n    ERROR_MESSAGE\n)\nVALUES\n(\n    '@{pipeline().Pipeline}',\n    '@{pipeline().RunId}',\n    '@{pipeline().parameters.SourceTable}',\n    '@{variables('starttime')}',\n    '@{variables('endtime')}',\n    0,\n    0,\n    'FAILED',\n    'Table processing failed'\n);",
+								"type": "Expression"
+							}
+						}
+					],
+					"scriptBlockExecutionTimeout": "02:00:00"
+				}
+			},
+			{
+				"name": "logginginfo_failure_copy1",
+				"type": "Script",
+				"dependsOn": [
+					{
+						"activity": "Adls_to_targetDb_copy1",
+						"dependencyConditions": [
+							"Failed"
+						]
+					}
+				],
+				"policy": {
+					"timeout": "0.12:00:00",
+					"retry": 0,
+					"retryIntervalInSeconds": 30,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"linkedServiceName": {
+					"referenceName": "PipelineLoginfo_targetdatabase",
+					"type": "LinkedServiceReference"
+				},
+				"typeProperties": {
+					"scripts": [
+						{
+							"type": "Query",
+							"text": {
+								"value": "INSERT INTO etl.ETL_PROCESS_LOG\n(\n    PIPELINE_NAME,\n    PIPELINE_RUN_ID,\n    TABLE_NAME,\n    START_TIME,\n    END_TIME,\n    ROWS_READ,\n    ROWS_WRITTEN,\n    STATUS,\n    ERROR_MESSAGE\n)\nVALUES\n(\n    '@{pipeline().Pipeline}',\n    '@{pipeline().RunId}',\n    '@{pipeline().parameters.SourceTable}',\n    '@{variables('starttime')}',\n    '@{variables('endtime')}',\n    0,\n    0,\n    'FAILED',\n    'Table processing failed'\n);",
+								"type": "Expression"
+							}
+						}
+					],
+					"scriptBlockExecutionTimeout": "02:00:00"
+				}
+			},
+			{
+				"name": "logginginfo_failure_copy1_copy1",
+				"type": "Script",
+				"dependsOn": [
+					{
+						"activity": "new_Parquet_file",
+						"dependencyConditions": [
+							"Failed"
+						]
+					}
+				],
+				"policy": {
+					"timeout": "0.12:00:00",
+					"retry": 0,
+					"retryIntervalInSeconds": 30,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"linkedServiceName": {
+					"referenceName": "PipelineLoginfo_targetdatabase",
+					"type": "LinkedServiceReference"
+				},
+				"typeProperties": {
+					"scripts": [
+						{
+							"type": "Query",
+							"text": {
+								"value": "INSERT INTO etl.ETL_PROCESS_LOG\n(\n    PIPELINE_NAME,\n    PIPELINE_RUN_ID,\n    TABLE_NAME,\n    START_TIME,\n    END_TIME,\n    ROWS_READ,\n    ROWS_WRITTEN,\n    STATUS,\n    ERROR_MESSAGE\n)\nVALUES\n(\n    '@{pipeline().Pipeline}',\n    '@{pipeline().RunId}',\n    '@{pipeline().parameters.SourceTable}',\n    '@{variables('starttime')}',\n    '@{variables('endtime')}',\n    0,\n    0,\n    'FAILED',\n    'Table processing failed'\n);",
+								"type": "Expression"
+							}
+						}
+					],
+					"scriptBlockExecutionTimeout": "02:00:00"
+				}
+			}
+		],
+		"parameters": {
+			"SourceTable": {
+				"type": "string"
+			},
+			"TargetSchema": {
+				"type": "string"
+			},
+			"TargetTable": {
+				"type": "string"
+			}
+		},
+		"variables": {
+			"fullload data": {
+				"type": "String"
+			},
+			"starttime": {
+				"type": "String"
+			},
+			"endtime": {
+				"type": "String"
+			}
+		},
+		"annotations": [],
+		"lastPublishTime": "2026-11-20T16:25:10Z"
+	},
+	"type": "Microsoft.DataFactory/factories/pipelines"
+}

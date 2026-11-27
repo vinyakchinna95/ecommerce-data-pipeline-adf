@@ -1,0 +1,19 @@
+{
+	"name": "adf-ecommerce-dev-01",
+	"properties": {
+		"globalConfigurations": {
+			"mountedConfiguration": []
+		},
+		"trustModeClaimForMi": {
+			"value": "Disabled",
+			"editable": true,
+			"isExplicitlySet": false
+		}
+	},
+	"location": "eastus",
+	"identity": {
+		"type": "SystemAssigned",
+		"principalId": "6eb91160-e578-43d2-bf03-28e7b39f5022",
+		"tenantId": "f005e828-f5ce-47d1-9069-99c070ac6015"
+	}
+}
