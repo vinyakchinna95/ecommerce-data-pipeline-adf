@@ -1,0 +1,57 @@
+{
+	"$schema": "https://schema.management.azure.com/schemas/2015-01-01/deploymentParameters.json#",
+	"contentVersion": "1.0.0.0",
+	"parameters": {
+		"factoryName": {
+			"value": "adf-ecommerce-dev-01"
+		},
+		"AzureDataLakeStorage1_accountKey": {
+			"value": ""
+		},
+		"AzureSqlDatabase1_password": {
+			"value": ""
+		},
+		"AzureSqlDatabase2_password": {
+			"value": ""
+		},
+		"PipelineLoginfo_targetdatabase_password": {
+			"value": ""
+		},
+		"AzureDataLakeStorage1_properties_typeProperties_url": {
+			"value": "https://stecommercestgdev01.dfs.core.windows.net/"
+		},
+		"AzureSqlDatabase1_properties_typeProperties_server": {
+			"value": "sql-retaildata-dev01.database.windows.net"
+		},
+		"AzureSqlDatabase1_properties_typeProperties_database": {
+			"value": "Endpoint_Database"
+		},
+		"AzureSqlDatabase1_properties_typeProperties_userName": {
+			"value": "sqladminretail01"
+		},
+		"AzureSqlDatabase2_properties_typeProperties_server": {
+			"value": "sql-retaildata-dev01.database.windows.net"
+		},
+		"AzureSqlDatabase2_properties_typeProperties_database": {
+			"value": "Startpoint_Database"
+		},
+		"AzureSqlDatabase2_properties_typeProperties_userName": {
+			"value": "sqladminretail01"
+		},
+		"PipelineLoginfo_targetdatabase_properties_typeProperties_server": {
+			"value": "sql-retaildata-dev01.database.windows.net"
+		},
+		"PipelineLoginfo_targetdatabase_properties_typeProperties_database": {
+			"value": "Endpoint_Database"
+		},
+		"PipelineLoginfo_targetdatabase_properties_typeProperties_userName": {
+			"value": "sqladminretail01"
+		},
+		"containerUri": {
+			"value": ""
+		},
+		"containerSasToken": {
+			"value": ""
+		}
+	}
+}
