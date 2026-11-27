@@ -14,14 +14,24 @@ steps:
 
     git fetch origin adf_publish
 
-    git show FETCH_HEAD:ARMTemplateForFactory.json > ARMTemplateForFactory.json
-    git show FETCH_HEAD:ARMTemplateParametersForFactory.json > ARMTemplateParametersForFactory.json
+    TEMPLATE_PATH=$(git ls-tree -r --name-only FETCH_HEAD | grep 'ARMTemplateForFactory.json$' | head -n 1)
 
-    echo "Checking ARM template files..."
+    PARAMETERS_PATH=$(git ls-tree -r --name-only FETCH_HEAD | grep 'ARMTemplateParametersForFactory.json$' | head -n 1)
+
+    if [ -z "$TEMPLATE_PATH" ] || [ -z "$PARAMETERS_PATH" ]; then
+      echo "ERROR: ARM template files were not found."
+      exit 1
+    fi
+
+    echo "Found template: $TEMPLATE_PATH"
+    echo "Found parameters: $PARAMETERS_PATH"
+
+    git show "FETCH_HEAD:$TEMPLATE_PATH" > ARMTemplateForFactory.json
+    git show "FETCH_HEAD:$PARAMETERS_PATH" > ARMTemplateParametersForFactory.json
 
     test -s ARMTemplateForFactory.json
     test -s ARMTemplateParametersForFactory.json
 
-    echo "Both ARM template files were retrieved successfully."
+    echo "Both ARM templates retrieved successfully."
 
   displayName: 'Retrieve and validate ADF ARM templates'
