@@ -1519,7 +1519,8 @@
 								"value": "@activity('lookup_metadata').output.value",
 								"type": "Expression"
 							},
-							"isSequential": true,
+							"isSequential": false,
+							"batchCount": 3,
 							"activities": [
 								{
 									"name": "If Condition1",
