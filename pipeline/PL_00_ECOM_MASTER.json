@@ -127,6 +127,7 @@
 				}
 			}
 		],
+		"concurrency": 3,
 		"annotations": [],
 		"lastPublishTime": "2026-11-20T16:25:11Z"
 	},
